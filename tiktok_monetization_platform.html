@@ -1,0 +1,1396 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TikTok Monetization Intelligence · Data Foundation</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap');
+
+  :root {
+    --red: #FE2C55;
+    --cyan: #25F4EE;
+    --yellow: #FFEB3B;
+    --bg: #0A0A0B;
+    --surface: #111113;
+    --surface2: #1A1A1F;
+    --border: rgba(255,255,255,0.07);
+    --text: #F0F0F2;
+    --muted: #6B6B7A;
+    --green: #00E5A0;
+    --orange: #FF7A30;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* TOP NAV */
+  .nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 28px;
+    height: 56px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(10,10,11,0.9);
+    backdrop-filter: blur(12px);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .nav-logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .logo-icon {
+    width: 28px;
+    height: 28px;
+    position: relative;
+  }
+
+  .logo-text {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 15px;
+    letter-spacing: -0.3px;
+  }
+  .logo-text span { color: var(--red); }
+
+  .nav-tabs {
+    display: flex;
+    gap: 2px;
+  }
+
+  .nav-tab {
+    padding: 6px 14px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--muted);
+    cursor: pointer;
+    border-radius: 6px;
+    transition: all 0.2s;
+  }
+  .nav-tab:hover { color: var(--text); background: var(--surface2); }
+  .nav-tab.active { color: var(--text); background: var(--surface2); }
+
+  .nav-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .date-badge {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    background: var(--surface2);
+    padding: 4px 10px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+
+  .alert-dot {
+    width: 8px; height: 8px;
+    background: var(--red);
+    border-radius: 50%;
+    box-shadow: 0 0 8px var(--red);
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  /* LAYOUT */
+  .main {
+    display: grid;
+    grid-template-columns: 220px 1fr;
+    min-height: calc(100vh - 56px);
+  }
+
+  /* SIDEBAR */
+  .sidebar {
+    border-right: 1px solid var(--border);
+    padding: 20px 0;
+  }
+
+  .sidebar-section {
+    padding: 0 14px;
+    margin-bottom: 28px;
+  }
+
+  .sidebar-label {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding: 0 8px;
+    margin-bottom: 6px;
+  }
+
+  .sidebar-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--muted);
+    transition: all 0.2s;
+  }
+  .sidebar-item:hover { color: var(--text); background: var(--surface2); }
+  .sidebar-item.active { color: var(--text); background: var(--surface2); }
+  .sidebar-item.active .item-dot { background: var(--cyan); box-shadow: 0 0 6px var(--cyan); }
+
+  .item-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--muted);
+    flex-shrink: 0;
+  }
+
+  .sidebar-item .badge {
+    margin-left: auto;
+    background: rgba(254,44,85,0.15);
+    color: var(--red);
+    font-size: 10px;
+    font-weight: 600;
+    padding: 2px 6px;
+    border-radius: 4px;
+  }
+
+  /* CONTENT */
+  .content {
+    padding: 28px;
+    overflow-y: auto;
+  }
+
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* PAGE HEADER */
+  .page-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 28px;
+  }
+
+  .page-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 24px;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+
+  .page-subtitle {
+    font-size: 13px;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+
+  .page-controls {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .ctrl-btn {
+    padding: 7px 14px;
+    font-size: 12px;
+    font-weight: 500;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--text);
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .ctrl-btn:hover { border-color: rgba(255,255,255,0.2); }
+  .ctrl-btn.primary { background: var(--red); border-color: var(--red); }
+
+  /* KPI GRID */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+    margin-bottom: 24px;
+  }
+
+  .kpi-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+  .kpi-card:hover { border-color: rgba(255,255,255,0.14); }
+
+  .kpi-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+  }
+  .kpi-card.red::before { background: var(--red); }
+  .kpi-card.cyan::before { background: var(--cyan); }
+  .kpi-card.green::before { background: var(--green); }
+  .kpi-card.orange::before { background: var(--orange); }
+
+  .kpi-label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+
+  .kpi-value {
+    font-family: 'Syne', sans-serif;
+    font-size: 30px;
+    font-weight: 700;
+    line-height: 1;
+    margin-bottom: 8px;
+  }
+
+  .kpi-delta {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 12px;
+    font-weight: 500;
+    padding: 3px 8px;
+    border-radius: 4px;
+  }
+  .kpi-delta.up { color: var(--green); background: rgba(0,229,160,0.1); }
+  .kpi-delta.down { color: var(--red); background: rgba(254,44,85,0.1); }
+
+  .kpi-sub {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 6px;
+  }
+
+  /* CHART ROW */
+  .chart-row {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 14px;
+    margin-bottom: 24px;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px;
+  }
+
+  .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 18px;
+  }
+
+  .card-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .card-tag {
+    font-size: 10px;
+    font-weight: 600;
+    padding: 3px 8px;
+    border-radius: 4px;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+  .card-tag.live { background: rgba(254,44,85,0.15); color: var(--red); }
+  .card-tag.stable { background: rgba(37,244,238,0.1); color: var(--cyan); }
+
+  /* CANVAS CHART */
+  canvas { display: block; }
+
+  /* DECOMP TREE */
+  .decomp {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+  }
+
+  .decomp-node {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 10px;
+    border-radius: 6px;
+    margin-bottom: 4px;
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .decomp-node:hover { background: var(--surface2); border-color: var(--border); }
+
+  .decomp-node.root { border-color: rgba(254,44,85,0.3); background: rgba(254,44,85,0.05); }
+  .decomp-node.l1 { margin-left: 20px; border-color: rgba(37,244,238,0.2); }
+  .decomp-node.l2 { margin-left: 40px; }
+
+  .decomp-label { flex: 1; color: var(--muted); }
+  .decomp-val { color: var(--text); font-weight: 500; }
+  .decomp-bar {
+    width: 60px; height: 4px;
+    background: var(--surface2);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .decomp-fill { height: 100%; border-radius: 2px; transition: width 0.6s ease; }
+
+  /* ANOMALY PANEL */
+  .anomaly-list { display: flex; flex-direction: column; gap: 10px; }
+
+  .anomaly-item {
+    display: flex;
+    gap: 12px;
+    padding: 12px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    cursor: pointer;
+    transition: border-color 0.2s;
+  }
+  .anomaly-item:hover { border-color: rgba(255,255,255,0.15); }
+
+  .anomaly-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    margin-top: 4px;
+    flex-shrink: 0;
+  }
+
+  .anomaly-title { font-size: 12px; font-weight: 600; margin-bottom: 3px; }
+  .anomaly-desc { font-size: 11px; color: var(--muted); line-height: 1.4; }
+  .anomaly-time { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--muted); margin-top: 4px; }
+
+  /* BOTTOM ROW */
+  .bottom-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+
+  /* TABLE */
+  .data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+  }
+
+  .data-table th {
+    text-align: left;
+    padding: 8px 10px;
+    color: var(--muted);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .data-table td {
+    padding: 10px 10px;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+    vertical-align: middle;
+  }
+
+  .data-table tr:last-child td { border-bottom: none; }
+  .data-table tr:hover td { background: rgba(255,255,255,0.02); }
+
+  .region-flag { font-size: 15px; margin-right: 6px; }
+
+  .spark {
+    display: inline-flex;
+    gap: 2px;
+    align-items: flex-end;
+    height: 18px;
+  }
+  .spark-bar {
+    width: 4px;
+    background: var(--muted);
+    border-radius: 1px;
+    transition: background 0.2s;
+  }
+
+  .status-pill {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 3px;
+    font-size: 10px;
+    font-weight: 600;
+  }
+  .status-pill.good { background: rgba(0,229,160,0.1); color: var(--green); }
+  .status-pill.warn { background: rgba(255,122,48,0.1); color: var(--orange); }
+  .status-pill.bad { background: rgba(254,44,85,0.1); color: var(--red); }
+
+  /* METRIC DECOMP PAGE */
+  .decomp-page { display: none; }
+  .decomp-page.active { display: block; }
+
+  .tree-wrapper {
+    padding: 20px;
+    overflow-x: auto;
+  }
+
+  .tree {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 600px;
+  }
+
+  /* FUNNEL */
+  .funnel-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 4px 0;
+  }
+
+  .funnel-step {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    cursor: pointer;
+  }
+
+  .funnel-label { font-size: 12px; color: var(--muted); width: 120px; text-align: right; flex-shrink: 0; }
+  .funnel-bar-wrap { flex: 1; height: 28px; background: var(--surface2); border-radius: 4px; overflow: hidden; position: relative; }
+  .funnel-bar { height: 100%; border-radius: 4px; display: flex; align-items: center; padding: 0 10px; }
+  .funnel-bar-val { font-family: 'DM Mono', monospace; font-size: 11px; font-weight: 500; }
+  .funnel-drop { font-size: 11px; color: var(--muted); width: 60px; }
+
+  /* SQL EXPLORER */
+  .sql-area {
+    background: #0D1117;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    line-height: 1.7;
+    color: #C9D1D9;
+    margin-bottom: 14px;
+    min-height: 160px;
+    outline: none;
+    resize: vertical;
+    width: 100%;
+    caret-color: var(--cyan);
+  }
+
+  .kw { color: #FF7B72; }
+  .fn { color: #D2A8FF; }
+  .str { color: #A5D6FF; }
+  .cm { color: #8B949E; }
+  .num { color: var(--cyan); }
+
+  .sql-result {
+    background: var(--surface2);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+
+  .sql-result-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .run-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--green);
+    color: #000;
+    border: none;
+    padding: 6px 14px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    transition: opacity 0.2s;
+  }
+  .run-btn:hover { opacity: 0.85; }
+
+  /* LOADING */
+  .loading-overlay {
+    position: fixed;
+    inset: 0;
+    background: var(--bg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    flex-direction: column;
+    gap: 20px;
+    transition: opacity 0.4s;
+  }
+
+  .loading-logo {
+    font-family: 'Syne', sans-serif;
+    font-size: 22px;
+    font-weight: 800;
+  }
+
+  .loading-bar-wrap {
+    width: 200px;
+    height: 2px;
+    background: var(--surface2);
+    border-radius: 1px;
+    overflow: hidden;
+  }
+
+  .loading-bar {
+    height: 100%;
+    background: var(--red);
+    border-radius: 1px;
+    animation: load 1.2s ease forwards;
+  }
+
+  @keyframes load {
+    0% { width: 0%; }
+    60% { width: 80%; }
+    100% { width: 100%; }
+  }
+
+  .loading-text {
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+</style>
+</head>
+<body>
+
+<!-- LOADING -->
+<div class="loading-overlay" id="loader">
+  <div class="loading-logo">TikTok <span style="color:var(--red)">DataFoundation</span></div>
+  <div class="loading-bar-wrap"><div class="loading-bar"></div></div>
+  <div class="loading-text">Connecting to monetization pipeline...</div>
+</div>
+
+<!-- NAV -->
+<nav class="nav">
+  <div class="nav-logo">
+    <svg class="logo-icon" viewBox="0 0 28 28" fill="none">
+      <rect width="28" height="28" rx="6" fill="#111"/>
+      <path d="M18.5 5c0 0 .8 3.5 4 4v3.5c0 0-2.5-.2-4-1.5V17c0 3-2 5.5-5.5 5.5S7.5 20 7.5 17s2.2-5.5 5.5-5.5c.3 0 .5 0 .8.05V15c-.3-.08-.6-.1-.8-.1-1.5 0-2.5 1-2.5 2.1s1 2.1 2.5 2.1 2.5-1 2.5-2.1V5h3z" fill="white"/>
+      <path d="M18.5 5c0 0 .8 3.5 4 4v3.5" stroke="#25F4EE" stroke-width="0.5" fill="none"/>
+    </svg>
+    <span class="logo-text">Monetization <span>Intelligence</span></span>
+  </div>
+  <div class="nav-tabs">
+    <div class="nav-tab active" onclick="switchPage('overview', this)">Overview</div>
+    <div class="nav-tab" onclick="switchPage('decomp', this)">Metric Tree</div>
+    <div class="nav-tab" onclick="switchPage('funnel', this)">Ad Funnel</div>
+    <div class="nav-tab" onclick="switchPage('sql', this)">SQL Explorer</div>
+  </div>
+  <div class="nav-right">
+    <div class="date-badge">2025-05-01 · UTC+8</div>
+    <div class="alert-dot" title="3 anomalies detected"></div>
+  </div>
+</nav>
+
+<div class="main">
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-section">
+      <div class="sidebar-label">Dashboards</div>
+      <div class="sidebar-item active">
+        <div class="item-dot"></div>
+        Revenue Overview
+      </div>
+      <div class="sidebar-item">
+        <div class="item-dot"></div>
+        Advertiser Health
+      </div>
+      <div class="sidebar-item">
+        <div class="item-dot"></div>
+        Inventory Quality
+      </div>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">Markets</div>
+      <div class="sidebar-item">
+        <div class="item-dot"></div>
+        North America
+        <span class="badge">+12%</span>
+      </div>
+      <div class="sidebar-item">
+        <div class="item-dot"></div>
+        Southeast Asia
+      </div>
+      <div class="sidebar-item">
+        <div class="item-dot"></div>
+        Europe
+      </div>
+      <div class="sidebar-item">
+        <div class="item-dot"></div>
+        Greater China
+        <span class="badge">⚠</span>
+      </div>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-label">Ad Products</div>
+      <div class="sidebar-item"><div class="item-dot"></div>TopView</div>
+      <div class="sidebar-item"><div class="item-dot"></div>Brand Takeover</div>
+      <div class="sidebar-item"><div class="item-dot"></div>In-Feed Ads</div>
+      <div class="sidebar-item"><div class="item-dot"></div>Spark Ads</div>
+    </div>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <main class="content">
+
+    <!-- OVERVIEW PAGE -->
+    <div class="page active" id="page-overview">
+
+      <div class="page-header">
+        <div>
+          <div class="page-title">Monetization Overview</div>
+          <div class="page-subtitle">Global revenue performance · Last 30 days vs previous period</div>
+        </div>
+        <div class="page-controls">
+          <select class="ctrl-btn" style="appearance:none; padding-right:20px;">
+            <option>Last 30 days</option>
+            <option>Last 7 days</option>
+            <option>Last Quarter</option>
+          </select>
+          <button class="ctrl-btn primary">⬇ Export</button>
+        </div>
+      </div>
+
+      <!-- KPIs -->
+      <div class="kpi-grid">
+        <div class="kpi-card red">
+          <div class="kpi-label">Total Revenue</div>
+          <div class="kpi-value" id="kv1">$0</div>
+          <div class="kpi-delta up">↑ 18.4%</div>
+          <div class="kpi-sub">vs prev 30d · $204.2M</div>
+        </div>
+        <div class="kpi-card cyan">
+          <div class="kpi-label">eCPM (Global Avg)</div>
+          <div class="kpi-value" id="kv2">$0</div>
+          <div class="kpi-delta up">↑ 6.2%</div>
+          <div class="kpi-sub">In-Feed weighted avg</div>
+        </div>
+        <div class="kpi-card green">
+          <div class="kpi-label">Fill Rate</div>
+          <div class="kpi-value" id="kv3">0%</div>
+          <div class="kpi-delta down">↓ 1.1%</div>
+          <div class="kpi-sub">Ad requests fulfilled</div>
+        </div>
+        <div class="kpi-card orange">
+          <div class="kpi-label">Active Advertisers</div>
+          <div class="kpi-value" id="kv4">0</div>
+          <div class="kpi-delta up">↑ 9.3%</div>
+          <div class="kpi-sub">Spent > $0 last 30d</div>
+        </div>
+      </div>
+
+      <!-- CHARTS -->
+      <div class="chart-row">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Revenue Trend · Daily</div>
+            <div class="card-tag live">● LIVE</div>
+          </div>
+          <canvas id="revenueChart" height="160"></canvas>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Revenue Mix</div>
+            <div class="card-tag stable">BY FORMAT</div>
+          </div>
+          <canvas id="donutChart" width="240" height="200"></canvas>
+        </div>
+      </div>
+
+      <!-- BOTTOM -->
+      <div class="bottom-row">
+        <!-- REGIONAL TABLE -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Regional Performance</div>
+            <div class="card-tag stable">30D</div>
+          </div>
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Region</th>
+                <th>Revenue</th>
+                <th>eCPM</th>
+                <th>Fill %</th>
+                <th>Trend</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="region-flag">🇺🇸</span>North America</td>
+                <td style="font-family:'DM Mono',monospace">$82.4M</td>
+                <td style="font-family:'DM Mono',monospace">$9.24</td>
+                <td>89.3%</td>
+                <td><div class="spark" id="spark-na"></div></td>
+                <td><span class="status-pill good">Healthy</span></td>
+              </tr>
+              <tr>
+                <td><span class="region-flag">🇬🇧</span>Europe</td>
+                <td style="font-family:'DM Mono',monospace">$54.1M</td>
+                <td style="font-family:'DM Mono',monospace">$7.81</td>
+                <td>85.1%</td>
+                <td><div class="spark" id="spark-eu"></div></td>
+                <td><span class="status-pill good">Healthy</span></td>
+              </tr>
+              <tr>
+                <td><span class="region-flag">🌏</span>SEA</td>
+                <td style="font-family:'DM Mono',monospace">$38.7M</td>
+                <td style="font-family:'DM Mono',monospace">$3.20</td>
+                <td>78.4%</td>
+                <td><div class="spark" id="spark-sea"></div></td>
+                <td><span class="status-pill warn">Monitor</span></td>
+              </tr>
+              <tr>
+                <td><span class="region-flag">🌍</span>MENA</td>
+                <td style="font-family:'DM Mono',monospace">$19.2M</td>
+                <td style="font-family:'DM Mono',monospace">$4.55</td>
+                <td>71.2%</td>
+                <td><div class="spark" id="spark-mena"></div></td>
+                <td><span class="status-pill warn">Monitor</span></td>
+              </tr>
+              <tr>
+                <td><span class="region-flag">🇧🇷</span>LATAM</td>
+                <td style="font-family:'DM Mono',monospace">$13.5M</td>
+                <td style="font-family:'DM Mono',monospace">$2.10</td>
+                <td>63.8%</td>
+                <td><div class="spark" id="spark-lat"></div></td>
+                <td><span class="status-pill bad">At Risk</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- ANOMALY FEED -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Anomaly Alerts</div>
+            <div class="card-tag live">3 NEW</div>
+          </div>
+          <div class="anomaly-list">
+            <div class="anomaly-item" onclick="this.style.borderColor='var(--red)'">
+              <div class="anomaly-dot" style="background:var(--red); box-shadow: 0 0 6px var(--red)"></div>
+              <div>
+                <div class="anomaly-title">LATAM Fill Rate Drop · −8.2%</div>
+                <div class="anomaly-desc">Brazil In-Feed fill rate dropped from 71% to 63% in last 6h. Likely inventory policy mismatch. Engineering review requested.</div>
+                <div class="anomaly-time">Detected 2h ago · P1 · Assigned: @data_ops</div>
+              </div>
+            </div>
+            <div class="anomaly-item" onclick="this.style.borderColor='var(--orange)'">
+              <div class="anomaly-dot" style="background:var(--orange); box-shadow: 0 0 6px var(--orange)"></div>
+              <div>
+                <div class="anomaly-title">SEA eCPM Variance · +22% spike</div>
+                <div class="anomaly-desc">Anomalous eCPM spike on TH/PH traffic. Possible bid inflation from single DSP. Fraud signals flagged by pipeline.</div>
+                <div class="anomaly-time">Detected 5h ago · P2 · Under investigation</div>
+              </div>
+            </div>
+            <div class="anomaly-item" onclick="this.style.borderColor='var(--yellow)'">
+              <div class="anomaly-dot" style="background:var(--yellow)"></div>
+              <div>
+                <div class="anomaly-title">EU Data Lag · 14min pipeline delay</div>
+                <div class="anomaly-desc">EU reporting pipeline experiencing 14-minute delay vs SLA of <5min. Upstream Kafka lag detected. Monitoring status: active.</div>
+                <div class="anomaly-time">Detected 30min ago · P3 · Auto-monitoring</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- METRIC DECOMP PAGE -->
+    <div class="page" id="page-decomp">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Revenue Metric Tree</div>
+          <div class="page-subtitle">Decompose top-line revenue into actionable drivers</div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:20px">
+        <div class="card-header">
+          <div class="card-title">Revenue = Impressions × eCPM / 1000 · Breakdown</div>
+          <div class="card-tag stable">FRAMEWORK</div>
+        </div>
+        <div style="padding: 10px 0; font-size:12px; color:var(--muted); margin-bottom:16px; line-height:1.6">
+          The revenue tree decomposes <span style="color:var(--red);font-weight:600">Total Revenue</span> into its fundamental drivers. Each node is clickable to view historical trend and contributing factors.
+        </div>
+        <div class="tree" id="decomp-tree"></div>
+      </div>
+
+      <div class="bottom-row">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Driver Contribution Analysis</div>
+          </div>
+          <canvas id="contributionChart" height="220"></canvas>
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="card-title">7D Variance by Driver</div></div>
+          <div style="display:flex;flex-direction:column;gap:10px;margin-top:8px" id="variance-list"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- FUNNEL PAGE -->
+    <div class="page" id="page-funnel">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Ad Delivery Funnel</div>
+          <div class="page-subtitle">From ad request to revenue — conversion at every step</div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:20px">
+        <div class="card-header">
+          <div class="card-title">Global In-Feed Ad Funnel · Last 7 Days</div>
+          <div class="card-tag live">LIVE</div>
+        </div>
+        <div class="funnel-wrap" id="funnel-chart" style="padding: 10px 20px"></div>
+      </div>
+
+      <div class="bottom-row">
+        <div class="card">
+          <div class="card-header"><div class="card-title">Drop-off Heatmap by Region</div></div>
+          <table class="data-table" id="funnel-table"></table>
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="card-title">Funnel Insights</div></div>
+          <div style="display:flex;flex-direction:column;gap:12px;padding-top:4px" id="funnel-insights"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SQL EXPLORER PAGE -->
+    <div class="page" id="page-sql">
+      <div class="page-header">
+        <div>
+          <div class="page-title">SQL Explorer</div>
+          <div class="page-subtitle">Query the monetization data warehouse · Powered by Claude AI</div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:20px">
+        <div class="card-header">
+          <div class="card-title">Schema: monetization.daily_revenue</div>
+          <div style="display:flex;gap:8px">
+            <div class="card-tag stable">HIVE SQL</div>
+          </div>
+        </div>
+        <div style="display:flex;gap:20px;font-size:11px;font-family:'DM Mono',monospace;color:var(--muted);padding:8px 0;flex-wrap:wrap">
+          <span><span style="color:var(--cyan)">date</span> DATE</span>
+          <span><span style="color:var(--cyan)">region</span> STRING</span>
+          <span><span style="color:var(--cyan)">ad_format</span> STRING</span>
+          <span><span style="color:var(--cyan)">impressions</span> BIGINT</span>
+          <span><span style="color:var(--cyan)">clicks</span> BIGINT</span>
+          <span><span style="color:var(--cyan)">revenue_usd</span> DECIMAL</span>
+          <span><span style="color:var(--cyan)">ecpm</span> DECIMAL</span>
+          <span><span style="color:var(--cyan)">fill_rate</span> FLOAT</span>
+          <span><span style="color:var(--cyan)">advertiser_count</span> INT</span>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:14px">
+        <div class="card-header">
+          <div class="card-title">Natural Language → SQL</div>
+          <div class="card-tag stable">AI POWERED</div>
+        </div>
+        <div style="display:flex;gap:10px;margin-bottom:14px">
+          <input id="nl-input" type="text" placeholder="e.g. 显示过去7天北美地区按广告格式分组的收入和eCPM趋势"
+            style="flex:1;background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:9px 14px;color:var(--text);font-size:13px;font-family:'DM Sans',sans-serif;outline:none"
+            onkeydown="if(event.key==='Enter') generateSQL()">
+          <button class="run-btn" onclick="generateSQL()" style="background:var(--cyan);color:#000">✦ Generate SQL</button>
+        </div>
+        <div id="sql-loading" style="display:none;color:var(--muted);font-size:12px;padding:8px 0">⟳ Generating SQL with Claude...</div>
+      </div>
+
+      <div class="card" style="margin-bottom:14px">
+        <div class="card-header">
+          <div class="card-title">Query Editor</div>
+          <button class="run-btn" onclick="runQuery()">▶ Run Query</button>
+        </div>
+        <textarea class="sql-area" id="sql-editor" spellcheck="false">-- Revenue breakdown by region and format, last 7 days
+SELECT
+    region,
+    ad_format,
+    SUM(revenue_usd)        AS total_revenue,
+    AVG(ecpm)               AS avg_ecpm,
+    AVG(fill_rate)          AS avg_fill_rate,
+    SUM(impressions)        AS total_impressions,
+    COUNT(DISTINCT date)    AS active_days
+FROM monetization.daily_revenue
+WHERE date >= DATE_SUB(CURRENT_DATE(), 7)
+GROUP BY region, ad_format
+ORDER BY total_revenue DESC
+LIMIT 20;</textarea>
+      </div>
+
+      <div class="card">
+        <div class="sql-result-header">
+          <span id="result-meta">Ready to run</span>
+          <span style="color:var(--green);font-size:11px" id="result-time"></span>
+        </div>
+        <div id="sql-result-body" style="padding:16px;font-size:12px;color:var(--muted)">
+          Run a query to see results here.
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+// ===== NAVIGATION =====
+function switchPage(name, el) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  el.classList.add('active');
+  if (name === 'decomp') renderDecomp();
+  if (name === 'funnel') renderFunnel();
+}
+
+// ===== ANIMATED COUNTERS =====
+function animateValue(id, start, end, format, duration=1200) {
+  const el = document.getElementById(id);
+  const startTime = performance.now();
+  function step(now) {
+    const t = Math.min((now - startTime) / duration, 1);
+    const ease = 1 - Math.pow(1 - t, 3);
+    const val = start + (end - start) * ease;
+    el.textContent = format(val);
+    if (t < 1) requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+
+// ===== SPARKLINES =====
+function buildSpark(id, data, color) {
+  const wrap = document.getElementById(id);
+  const max = Math.max(...data);
+  data.forEach(v => {
+    const bar = document.createElement('div');
+    bar.className = 'spark-bar';
+    bar.style.height = Math.max(3, Math.round((v/max)*18)) + 'px';
+    bar.style.background = color || 'var(--muted)';
+    wrap.appendChild(bar);
+  });
+}
+
+// ===== REVENUE CHART =====
+function drawRevenueChart() {
+  const canvas = document.getElementById('revenueChart');
+  const ctx = canvas.getContext('2d');
+  const w = canvas.parentElement.offsetWidth - 40;
+  canvas.width = w;
+  canvas.height = 160;
+
+  const days = 30;
+  const data = Array.from({length:days}, (_,i) => {
+    const trend = 6 + i * 0.15;
+    return trend + Math.sin(i*0.8)*1.2 + (Math.random()-0.5)*0.8;
+  });
+  const max = Math.max(...data) * 1.1;
+  const min = Math.min(...data) * 0.9;
+  const px = (i) => (i / (days-1)) * (w - 40) + 20;
+  const py = (v) => (1 - (v-min)/(max-min)) * 130 + 10;
+
+  // grid
+  ctx.strokeStyle = 'rgba(255,255,255,0.04)';
+  ctx.lineWidth = 1;
+  for (let i=0; i<4; i++) {
+    const y = 10 + i * (130/3);
+    ctx.beginPath(); ctx.moveTo(20, y); ctx.lineTo(w-20, y); ctx.stroke();
+  }
+
+  // area
+  const grad = ctx.createLinearGradient(0, 0, 0, 160);
+  grad.addColorStop(0, 'rgba(254,44,85,0.3)');
+  grad.addColorStop(1, 'rgba(254,44,85,0)');
+  ctx.beginPath();
+  ctx.moveTo(px(0), py(data[0]));
+  for (let i=1; i<days; i++) {
+    const cx = (px(i-1)+px(i))/2;
+    ctx.bezierCurveTo(cx, py(data[i-1]), cx, py(data[i]), px(i), py(data[i]));
+  }
+  ctx.lineTo(px(days-1), 140);
+  ctx.lineTo(px(0), 140);
+  ctx.fillStyle = grad;
+  ctx.fill();
+
+  // line
+  ctx.beginPath();
+  ctx.moveTo(px(0), py(data[0]));
+  for (let i=1; i<days; i++) {
+    const cx = (px(i-1)+px(i))/2;
+    ctx.bezierCurveTo(cx, py(data[i-1]), cx, py(data[i]), px(i), py(data[i]));
+  }
+  ctx.strokeStyle = 'var(--red)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // comparison line (prev period, dashed)
+  const data2 = data.map(v => v * (0.82 + Math.random()*0.04));
+  ctx.beginPath();
+  ctx.moveTo(px(0), py(data2[0]));
+  for (let i=1; i<days; i++) {
+    const cx = (px(i-1)+px(i))/2;
+    ctx.bezierCurveTo(cx, py(data2[i-1]), cx, py(data2[i]), px(i), py(data2[i]));
+  }
+  ctx.setLineDash([4,4]);
+  ctx.strokeStyle = 'rgba(255,255,255,0.2)';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // labels
+  ctx.fillStyle = 'rgba(107,107,122,0.8)';
+  ctx.font = '10px DM Mono';
+  ['Apr 1','Apr 8','Apr 15','Apr 22','Apr 29'].forEach((l,i) => {
+    ctx.fillText(l, px(i*7)-12, 155);
+  });
+}
+
+// ===== DONUT CHART =====
+function drawDonut() {
+  const canvas = document.getElementById('donutChart');
+  const ctx = canvas.getContext('2d');
+  canvas.width = canvas.parentElement.offsetWidth - 40;
+  canvas.height = 200;
+  const cx = canvas.width/2 - 40, cy = 100, r = 70, inner = 42;
+  const data = [
+    {label:'In-Feed', val:52, color:'#FE2C55'},
+    {label:'TopView', val:24, color:'#25F4EE'},
+    {label:'Brand TK', val:14, color:'#FFEB3B'},
+    {label:'Spark', val:10, color:'#00E5A0'},
+  ];
+  let angle = -Math.PI/2;
+  data.forEach(d => {
+    const slice = (d.val/100) * Math.PI*2;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, angle, angle+slice);
+    ctx.arc(cx, cy, inner, angle+slice, angle, true);
+    ctx.fillStyle = d.color;
+    ctx.fill();
+    angle += slice;
+  });
+  ctx.beginPath();
+  ctx.arc(cx, cy, inner-2, 0, Math.PI*2);
+  ctx.fillStyle = '#111113';
+  ctx.fill();
+
+  // Legend
+  ctx.font = '11px DM Sans';
+  data.forEach((d, i) => {
+    const lx = cx + r + 20, ly = cy - 45 + i*28;
+    ctx.fillStyle = d.color;
+    ctx.beginPath(); ctx.arc(lx+5, ly, 4, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#6B6B7A';
+    ctx.fillText(d.label, lx+14, ly+4);
+    ctx.fillStyle = '#F0F0F2';
+    ctx.font = '11px DM Mono';
+    ctx.fillText(d.val+'%', lx+14, ly+16);
+    ctx.font = '11px DM Sans';
+  });
+}
+
+// ===== DECOMP TREE =====
+function renderDecomp() {
+  const tree = document.getElementById('decomp-tree');
+  tree.innerHTML = '';
+  const nodes = [
+    {level:'root', label:'Total Revenue', val:'$241.9M', pct:100, color:'#FE2C55'},
+    {level:'l1', label:'├ Impression Volume', val:'28.4B', pct:72, color:'#25F4EE'},
+    {level:'l2', label:'  ├ Daily Active Users', val:'1.12B', pct:85, color:'#25F4EE'},
+    {level:'l2', label:'  ├ Avg Sessions/DAU', val:'8.4×', pct:65, color:'#25F4EE'},
+    {level:'l2', label:'  └ Ad Density (ads/session)', val:'1.82', pct:55, color:'#25F4EE'},
+    {level:'l1', label:'├ eCPM (blended)', val:'$8.51', pct:58, color:'#FFEB3B'},
+    {level:'l2', label:'  ├ Bid Density (DSPs)', val:'3.8 bids/req', pct:75, color:'#FFEB3B'},
+    {level:'l2', label:'  ├ Audience Quality Score', val:'7.4/10', pct:62, color:'#FFEB3B'},
+    {level:'l2', label:'  └ Format Mix (TopView%)', val:'24%', pct:48, color:'#FFEB3B'},
+    {level:'l1', label:'└ Fill Rate', val:'83.6%', pct:42, color:'#00E5A0'},
+    {level:'l2', label:'  ├ Supply-side fill', val:'89.4%', pct:80, color:'#00E5A0'},
+    {level:'l2', label:'  └ Policy pass rate', val:'93.5%', pct:70, color:'#00E5A0'},
+  ];
+  nodes.forEach(n => {
+    const div = document.createElement('div');
+    div.className = 'decomp-node ' + n.level;
+    div.innerHTML = `
+      <span class="decomp-label" style="font-family:'DM Mono',monospace">${n.label}</span>
+      <span class="decomp-val">${n.val}</span>
+      <div class="decomp-bar"><div class="decomp-fill" style="width:0%;background:${n.color}" data-w="${n.pct}"></div></div>
+    `;
+    tree.appendChild(div);
+  });
+
+  // Draw contribution chart
+  const canvas = document.getElementById('contributionChart');
+  const ctx = canvas.getContext('2d');
+  canvas.width = canvas.parentElement.offsetWidth - 40;
+  canvas.height = 220;
+  const bars = [
+    {label:'Impression Vol', contrib:52, color:'#25F4EE'},
+    {label:'eCPM', contrib:33, color:'#FFEB3B'},
+    {label:'Fill Rate', contrib:15, color:'#00E5A0'},
+  ];
+  const bw = (canvas.width - 40) / bars.length;
+  bars.forEach((b, i) => {
+    const h = (b.contrib/100) * 180;
+    const x = 20 + i*bw + bw*0.2, y = 200-h;
+    ctx.fillStyle = b.color + '20';
+    ctx.fillRect(x, 10, bw*0.6, 185);
+    ctx.fillStyle = b.color;
+    ctx.fillRect(x, y, bw*0.6, h);
+    ctx.fillStyle = b.color;
+    ctx.font = 'bold 14px Syne, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(b.contrib+'%', x + bw*0.3, y-8);
+    ctx.fillStyle = '#6B6B7A';
+    ctx.font = '11px DM Sans';
+    ctx.fillText(b.label, x + bw*0.3, 215);
+    ctx.textAlign = 'left';
+  });
+
+  // Variance list
+  const vl = document.getElementById('variance-list');
+  vl.innerHTML = '';
+  const vars = [
+    {name:'Impression Volume', delta:'+8.2%', positive:true},
+    {name:'eCPM (blended)', delta:'+6.2%', positive:true},
+    {name:'Fill Rate', delta:'−1.1%', positive:false},
+    {name:'TopView Share', delta:'+2.4%', positive:true},
+    {name:'Policy Block Rate', delta:'+0.8%', positive:false},
+  ];
+  vars.forEach(v => {
+    const row = document.createElement('div');
+    row.style = 'display:flex;align-items:center;justify-content:space-between;padding:8px 12px;background:var(--surface2);border-radius:6px;font-size:12px';
+    row.innerHTML = `
+      <span style="color:var(--muted)">${v.name}</span>
+      <span style="color:${v.positive?'var(--green)':'var(--red)'};font-family:'DM Mono',monospace;font-weight:600">${v.delta}</span>
+    `;
+    vl.appendChild(row);
+  });
+
+  // Animate bars
+  setTimeout(() => {
+    document.querySelectorAll('.decomp-fill').forEach(el => {
+      el.style.width = el.dataset.w + '%';
+    });
+  }, 100);
+}
+
+// ===== FUNNEL =====
+function renderFunnel() {
+  const fc = document.getElementById('funnel-chart');
+  fc.innerHTML = '';
+  const steps = [
+    {label:'Ad Requests', val:100_000_000, base:100, color:'#FE2C55', drop:null},
+    {label:'Auction Eligible', val:89_000_000, base:89, color:'#FF6B88', drop:'−11.0%'},
+    {label:'Bid Received', val:74_000_000, base:74, color:'#FF9AB0', drop:'−16.9%'},
+    {label:'Ad Served', val:63_000_000, base:63, color:'#25F4EE', drop:'−14.9%'},
+    {label:'Ad Viewable', val:54_000_000, base:54, color:'#00C9C5', drop:'−14.3%'},
+    {label:'Clicked', val:1_620_000, base:1.6, color:'#00E5A0', drop:'−97.0%'},
+  ];
+
+  steps.forEach(s => {
+    const row = document.createElement('div');
+    row.className = 'funnel-step';
+    row.innerHTML = `
+      <div class="funnel-label">${s.label}</div>
+      <div class="funnel-bar-wrap">
+        <div class="funnel-bar" style="width:${s.base}%;background:${s.color}20;border-left:3px solid ${s.color}">
+          <span class="funnel-bar-val" style="color:${s.color}">${s.val.toLocaleString()}</span>
+        </div>
+      </div>
+      <div class="funnel-drop" style="color:${s.drop && s.drop.includes('97')?'var(--muted)':s.drop?'var(--orange)':'transparent'}">${s.drop || ''}</div>
+    `;
+    fc.appendChild(row);
+  });
+
+  // Table
+  const tbl = document.getElementById('funnel-table');
+  tbl.innerHTML = `
+    <thead><tr>
+      <th>Region</th><th>Bid Rate</th><th>Fill Rate</th><th>CTR</th><th>Gap vs Global</th>
+    </tr></thead>
+    <tbody>
+      <tr><td>🇺🇸 NA</td><td style="color:var(--green)">89.4%</td><td>88.3%</td><td>1.72%</td><td style="color:var(--green)">+5.2%</td></tr>
+      <tr><td>🇬🇧 EU</td><td style="color:var(--green)">85.1%</td><td>84.2%</td><td>1.55%</td><td style="color:var(--green)">+1.1%</td></tr>
+      <tr><td>🌏 SEA</td><td style="color:var(--orange)">72.3%</td><td>78.4%</td><td>1.31%</td><td style="color:var(--orange)">−6.7%</td></tr>
+      <tr><td>🌍 MENA</td><td style="color:var(--orange)">68.9%</td><td>71.2%</td><td>1.19%</td><td style="color:var(--orange)">−11.5%</td></tr>
+      <tr><td>🇧🇷 LATAM</td><td style="color:var(--red)">61.2%</td><td>63.8%</td><td>0.98%</td><td style="color:var(--red)">−19.1%</td></tr>
+    </tbody>
+  `;
+
+  // Insights
+  const ins = document.getElementById('funnel-insights');
+  ins.innerHTML = '';
+  const insights = [
+    {icon:'⚡', text:'Highest drop-off at Auction Eligibility stage (−11%). Root cause: 23% of SEA inventory fails brand safety filter.', color:'var(--orange)'},
+    {icon:'🎯', text:'NA funnel efficiency 34% higher than global average. Attribute to richer DSP participation (avg 4.2 bids/req vs global 3.8).', color:'var(--green)'},
+    {icon:'⚠️', text:'LATAM bid rate critically low at 61.2%. Recommend expanding DSP partnerships in BR/MX markets. Est. revenue uplift: $4.2M/mo.', color:'var(--red)'},
+  ];
+  insights.forEach(i => {
+    const div = document.createElement('div');
+    div.style = `padding:12px;background:var(--surface2);border-radius:8px;border-left:3px solid ${i.color};font-size:12px;line-height:1.6;color:var(--muted)`;
+    div.innerHTML = `<span style="font-size:14px">${i.icon}</span> ${i.text}`;
+    ins.appendChild(div);
+  });
+}
+
+// ===== SQL AI GENERATION =====
+async function generateSQL() {
+  const input = document.getElementById('nl-input').value.trim();
+  if (!input) return;
+  
+  const loading = document.getElementById('sql-loading');
+  loading.style.display = 'block';
+  
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: `You are a senior data engineer at TikTok's Monetization Data Foundation team. 
+Convert natural language queries into Hive SQL for the following schema:
+Table: monetization.daily_revenue
+Columns: date DATE, region STRING, ad_format STRING, impressions BIGINT, clicks BIGINT, revenue_usd DECIMAL, ecpm DECIMAL, fill_rate FLOAT, advertiser_count INT
+
+Return ONLY the SQL query, no explanation, no markdown fences. Use proper Hive SQL syntax. Add a brief comment line at the top.`,
+        messages: [{ role: 'user', content: input }]
+      })
+    });
+    
+    const data = await res.json();
+    const sql = data.content?.[0]?.text || '-- Error generating SQL';
+    document.getElementById('sql-editor').value = sql;
+  } catch(e) {
+    document.getElementById('sql-editor').value = '-- Error connecting to AI. Check API key setup.';
+  } finally {
+    loading.style.display = 'none';
+  }
+}
+
+// ===== MOCK QUERY RUN =====
+function runQuery() {
+  const meta = document.getElementById('result-meta');
+  const body = document.getElementById('sql-result-body');
+  const time = document.getElementById('result-time');
+  
+  meta.textContent = 'Running...';
+  body.innerHTML = '<span style="color:var(--cyan)">⟳</span> Executing query against monetization.daily_revenue...';
+  
+  setTimeout(() => {
+    const execMs = Math.floor(Math.random() * 800 + 200);
+    meta.textContent = '10 rows returned · warehouse: prod_hive_01';
+    time.textContent = `Executed in ${execMs}ms`;
+    
+    const mockData = [
+      ['North America','In-Feed','$31.2M','$9.24','89.3%','3.38B'],
+      ['North America','TopView','$28.1M','$41.20','92.1%','682M'],
+      ['Europe','In-Feed','$22.4M','$7.81','85.1%','2.87B'],
+      ['Europe','Brand Takeover','$14.2M','$35.00','91.0%','406M'],
+      ['SEA','In-Feed','$18.7M','$3.20','78.4%','5.84B'],
+      ['SEA','Spark Ads','$11.4M','$2.85','81.2%','4.00B'],
+      ['MENA','In-Feed','$9.2M','$4.55','71.2%','2.02B'],
+      ['LATAM','In-Feed','$7.8M','$2.10','63.8%','3.71B'],
+      ['SEA','TopView','$8.6M','$22.00','88.0%','391M'],
+      ['NA','Spark Ads','$23.1M','$7.60','87.2%','3.04B'],
+    ];
+
+    let html = '<div style="overflow-x:auto"><table class="data-table"><thead><tr>';
+    ['Region','Ad Format','Revenue','eCPM','Fill Rate','Impressions'].forEach(h => {
+      html += `<th>${h}</th>`;
+    });
+    html += '</tr></thead><tbody>';
+    mockData.forEach(row => {
+      html += '<tr>' + row.map((v,i) => {
+        let style = '';
+        if (i===2) style = 'color:var(--green);font-family:"DM Mono",monospace';
+        else if (i===3||i===5) style = 'font-family:"DM Mono",monospace';
+        else if (i===4) {
+          const pct = parseFloat(v);
+          style = `font-family:"DM Mono",monospace;color:${pct>85?'var(--green)':pct>75?'var(--orange)':'var(--red)'}`;
+        }
+        return `<td style="${style}">${v}</td>`;
+      }).join('') + '</tr>';
+    });
+    html += '</tbody></table></div>';
+    body.innerHTML = html;
+  }, 900);
+}
+
+// ===== INIT =====
+window.addEventListener('load', () => {
+  setTimeout(() => {
+    document.getElementById('loader').style.opacity = '0';
+    setTimeout(() => document.getElementById('loader').style.display='none', 400);
+
+    animateValue('kv1', 0, 241.9, v => '$' + v.toFixed(1) + 'M');
+    animateValue('kv2', 0, 8.51, v => '$' + v.toFixed(2));
+    animateValue('kv3', 0, 83.6, v => v.toFixed(1) + '%');
+    animateValue('kv4', 0, 284700, v => Math.round(v).toLocaleString());
+
+    buildSpark('spark-na', [6,7,8,7,9,8,9,10,10,11], '#00E5A0');
+    buildSpark('spark-eu', [5,5,6,6,7,6,7,7,8,8], '#00E5A0');
+    buildSpark('spark-sea', [4,4,5,4,5,4,3,4,4,5], '#FF7A30');
+    buildSpark('spark-mena', [3,3,2,3,3,2,3,3,2,3], '#FF7A30');
+    buildSpark('spark-lat', [3,3,2,2,2,1,2,1,2,1], '#FE2C55');
+
+    setTimeout(() => {
+      drawRevenueChart();
+      drawDonut();
+    }, 500);
+  }, 1400);
+});
+
+window.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && document.activeElement.id === 'sql-editor') return;
+});
+</script>
+</body>
+</html>
